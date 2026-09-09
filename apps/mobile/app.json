@@ -99,7 +99,8 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "./plugins/with-personal-signing"
     ],
     "experiments": {
       "typedRoutes": true
