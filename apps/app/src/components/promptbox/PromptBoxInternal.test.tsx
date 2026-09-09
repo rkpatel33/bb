@@ -1242,6 +1242,55 @@ describe("PromptBoxInternal submit shortcuts", () => {
     }
   });
 
+  it("cancels the submit button's mousedown on a coarse pointer so the editor keeps focus", () => {
+    const restoreMatchMedia = mockPointerCoarse(true);
+    try {
+      const onSubmit = vi.fn();
+      render(
+        <PromptBoxInternal
+          {...createPromptBoxProps({ value: "Run this", onSubmit })}
+        />,
+      );
+
+      const editor = getPromptEditorElement();
+      act(() => editor.focus());
+      const submit = screen.getByRole("button", { name: "Submit (Enter)" });
+
+      const pointerDownNotCanceled = fireEvent.pointerDown(submit, {
+        button: 0,
+      });
+      const mouseDownNotCanceled = fireEvent.mouseDown(submit, { button: 0 });
+
+      expect(pointerDownNotCanceled).toBe(false);
+      expect(mouseDownNotCanceled).toBe(false);
+      expect(document.activeElement).toBe(editor);
+      expect(onSubmit).not.toHaveBeenCalled();
+    } finally {
+      restoreMatchMedia();
+    }
+  });
+
+  it("cancels the submit button's mousedown on a fine pointer only while the editor is focused", () => {
+    const restoreMatchMedia = mockPointerCoarse(false);
+    try {
+      render(
+        <PromptBoxInternal {...createPromptBoxProps({ value: "Run this" })} />,
+      );
+
+      const editor = getPromptEditorElement();
+      const submit = screen.getByRole("button", { name: "Submit (Enter)" });
+
+      act(() => editor.blur());
+      expect(fireEvent.mouseDown(submit, { button: 0 })).toBe(true);
+
+      act(() => editor.focus());
+      expect(fireEvent.mouseDown(submit, { button: 0 })).toBe(false);
+      expect(document.activeElement).toBe(editor);
+    } finally {
+      restoreMatchMedia();
+    }
+  });
+
   it("submits a Magic Keyboard Enter on coarse-pointer iPadOS WebKit", () => {
     const restoreMatchMedia = mockPointerCoarse(true);
     const restoreNavigator = mockIPadOSWebKit();

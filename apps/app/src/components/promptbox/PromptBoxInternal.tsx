@@ -230,6 +230,7 @@ interface PromptSubmitButtonProps {
   isBusy: boolean;
   isCompact: boolean;
   onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onMouseDown: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   title: string;
 }
@@ -241,6 +242,7 @@ function PromptSubmitButton({
   isBusy,
   isCompact,
   onClick,
+  onMouseDown,
   onPointerDown,
   title,
 }: PromptSubmitButtonProps) {
@@ -254,6 +256,7 @@ function PromptSubmitButton({
       aria-busy={isBusy}
       disabled={!canSubmit}
       onPointerDown={onPointerDown}
+      onMouseDown={onMouseDown}
       onClick={onClick}
       className={className}
     >
@@ -2601,8 +2604,8 @@ export function PromptBoxInternal({
     [blurOnPointerSubmit],
   );
 
-  const handleSubmitPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const handleSubmitPressStart = useCallback(
+    (event: ReactMouseEvent<HTMLButtonElement>) => {
       if (event.button !== 0) return;
       if (isPointerCoarse) {
         event.preventDefault();
@@ -3283,7 +3286,8 @@ export function PromptBoxInternal({
                         }
                         isBusy={isSubmitting || isAttaching}
                         isCompact={showCompactLayout}
-                        onPointerDown={handleSubmitPointerDown}
+                        onPointerDown={handleSubmitPressStart}
+                        onMouseDown={handleSubmitPressStart}
                         onClick={handleSubmitClick}
                         title={effectiveSubmitTitle}
                       />
