@@ -30,6 +30,20 @@ import { useShellBridge } from "./useShellBridge";
 
 const APP_VERSION = String(Constants.expoConfig?.version ?? "0.0.0");
 
+const SUBMIT_MOUSEDOWN_GUARD_SCRIPT = `
+(function () {
+  document.addEventListener("mousedown", function (event) {
+    var target = event.target;
+    var submit = target && target.closest
+      ? target.closest("button[data-promptbox-submit-action]")
+      : null;
+    var active = document.activeElement;
+    if (submit && active && active.isContentEditable) event.preventDefault();
+  }, true);
+})();
+true;
+`;
+
 const IDLE_SESSION = { status: "idle" } as const;
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -265,6 +279,7 @@ export function ProfileWebViewScreen() {
         injectedJavaScriptBeforeContentLoaded={buildBridgeInjectionScript(
           handshake,
         )}
+        injectedJavaScript={SUBMIT_MOUSEDOWN_GUARD_SCRIPT}
         onMessage={bridge.onMessage}
         onShouldStartLoadWithRequest={(request) => {
           if (isShellNavigation(request.url, profile.serverUrl)) return true;

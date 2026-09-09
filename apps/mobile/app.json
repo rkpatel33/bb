@@ -14,7 +14,7 @@
         "light": "./assets/icon.png",
         "dark": "./assets/icon-dark.png"
       },
-      "bundleIdentifier": "app.getbb.mobile",
+      "bundleIdentifier": "app.getbb.mobile.local",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "bb connects to a bb server on your local network or tailnet.",
