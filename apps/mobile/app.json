@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "bb",
+    "name": "bb shell",
     "slug": "bb-app",
     "owner": "bb-team",
     "version": "0.39.0",
@@ -9,7 +9,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "app.getbb.mobile",
+      "bundleIdentifier": "app.getbb.mobile.shell",
       "supportsTablet": true,
       "icon": {
         "light": "./assets/icon.png",
@@ -67,6 +67,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/with-personal-signing",
       "./plugins/with-selection-accent",
       "./plugins/with-push-consent",
       "expo-router",
