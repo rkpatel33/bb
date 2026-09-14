@@ -10,7 +10,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "app.getbb.mobile",
+      "bundleIdentifier": "app.getbb.mobile.local",
       "supportsTablet": true,
       "icon": {
         "light": "./assets/icon.png",
@@ -67,6 +67,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/with-personal-signing",
       "expo-router",
       "expo-secure-store",
       "expo-image",
