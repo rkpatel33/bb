@@ -2,7 +2,8 @@ import XCTest
 
 /// Drives the installed shell app with real taps against the mobile e2e backend.
 class ShellTestCase: XCTestCase {
-  let app = XCUIApplication(bundleIdentifier: "app.getbb.mobile.shell")
+  let app = XCUIApplication(
+    bundleIdentifier: ProcessInfo.processInfo.environment["BUNDLE_ID"] ?? "app.getbb.mobile.shell")
   private(set) var taps = 0
 
   var trayDisabled: Bool { false }
@@ -34,18 +35,24 @@ class ShellTestCase: XCTestCase {
       if plus.exists { return }
       usleep(100_000)
     }
-    address.tap()
-    address.typeText("http://127.0.0.1:41999")
+    enter("http://127.0.0.1:41999", in: address)
     app.staticTexts["Server URL"].firstMatch.tap()
     app.buttons["add-server-submit"].tap()
     let code = app.textFields["server-code-input"]
     XCTAssertTrue(code.waitForExistence(timeout: 20))
-    code.tap()
-    code.typeText(ProcessInfo.processInfo.environment["PAIRING_CODE"] ?? "")
+    enter(ProcessInfo.processInfo.environment["PAIRING_CODE"] ?? "", in: code)
     app.staticTexts["Sign-in code"].firstMatch.tap()
     app.buttons["add-server-submit"].tap()
     if notNow.waitForExistence(timeout: 3) { notNow.tap() }
     XCTAssertTrue(plus.waitForExistence(timeout: 30), app.debugDescription)
+  }
+
+  /// Typing a whole string at once scrambles a React Native field, so go letter by letter.
+  private func enter(_ text: String, in field: XCUIElement) {
+    field.tap()
+    sleep(1)
+    for letter in text { field.typeText(String(letter)) }
+    XCTAssertEqual(field.value as? String, text)
   }
 
   /// Taps a visible point, the way a finger does, and counts it.
@@ -55,6 +62,7 @@ class ShellTestCase: XCTestCase {
     taps += 1
   }
 
+  func countTap() { taps += 1 }
   func resetTaps() { taps = 0 }
 
   func screenshot(_ name: String) {

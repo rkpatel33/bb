@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { ViewProps } from "react-native";
+import { View, type ViewProps } from "react-native";
 import {
   KeyboardController,
   useKeyboardHandler,
@@ -9,11 +9,13 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 
+import { composerTray } from "../../../modules/composer-tray";
+
 export interface WebViewKeyboardFrameProps extends ViewProps {
   trayHeight?: number;
 }
 
-export function WebViewKeyboardFrame({
+function TrayKeyboardFrame({
   style,
   trayHeight = 0,
   ...props
@@ -43,4 +45,15 @@ export function WebViewKeyboardFrame({
   }));
 
   return <Animated.View {...props} style={[style, insetStyle]} />;
+}
+
+export function WebViewKeyboardFrame({
+  trayHeight,
+  ...props
+}: WebViewKeyboardFrameProps) {
+  return composerTray?.isEnabled === true ? (
+    <TrayKeyboardFrame trayHeight={trayHeight} {...props} />
+  ) : (
+    <View {...props} />
+  );
 }

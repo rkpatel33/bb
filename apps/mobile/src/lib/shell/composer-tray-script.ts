@@ -56,6 +56,12 @@ export function buildComposerTrayScript(): string {
   };
 
   document.addEventListener("click", function (event) {
+    if (event.target instanceof Element && event.target.matches(BOX + ' input[type="file"]')) {
+      box = event.target.closest(BOX);
+      event.preventDefault();
+      if (!isOpen) post({ type: "composer-tray", action: "toggle" });
+      return;
+    }
     var plus = event.target instanceof Element && event.target.closest(PLUS);
     if (!plus || passthrough) return;
     box = plus.closest(BOX);

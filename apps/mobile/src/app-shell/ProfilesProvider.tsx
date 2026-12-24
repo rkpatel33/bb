@@ -20,6 +20,9 @@ import {
   type ServerProfile,
   type ServerProfilePatch,
 } from "@/lib/profiles";
+import { getPreferencesStorage } from "@/lib/native/preferences-storage";
+import { forgetLastPage } from "@/lib/shell/last-page";
+import { composerTray } from "../../modules/composer-tray";
 import { installAppStateQueryEvents } from "@/lib/query/app-state-query-events";
 import { createProfileQueryClient } from "@/lib/query/query-client";
 import type { ProfileClient } from "@/lib/sdk";
@@ -83,6 +86,8 @@ export function ProfilesProvider({ children }: { children: ReactNode }) {
       updateProfile: (id, patch) => store.updateProfile(id, patch),
       async removeProfile(id) {
         await store.removeProfile(id);
+        forgetLastPage(getPreferencesStorage(), id);
+        composerTray?.clearPagePictures();
         getAppProfileClientRegistry().disposeClient(id);
       },
       setActiveProfile: (id) => store.setActiveProfile(id),

@@ -1,3 +1,4 @@
+import os
 import UIKit
 import WebKit
 
@@ -19,8 +20,12 @@ enum PagePicture {
     return FileManager.default.fileExists(atPath: url.path) ? url : nil
   }
 
+  /// Goes up on every clear, so a snapshot that was already running is not written after it.
+  private static let clears = OSAllocatedUnfairLock(initialState: 0)
+
   @MainActor
   static func save(key: String) {
+    let clearsBefore = clears.withLock { $0 }
     guard
       let window = UIApplication.shared.connectedScenes
         .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
@@ -28,9 +33,9 @@ enum PagePicture {
     else { return }
     let task = UIApplication.shared.beginBackgroundTask()
     webView.takeSnapshot(with: nil) { image, _ in
-      if let data = image?.jpegData(compressionQuality: 0.8) {
+      if clears.withLock({ $0 }) == clearsBefore, let data = image?.jpegData(compressionQuality: 0.8) {
         // One picture is enough: only the last page is restored.
-        clear()
+        try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: file(key), options: [.atomic, .completeFileProtection])
       }
@@ -39,6 +44,7 @@ enum PagePicture {
   }
 
   static func clear() {
+    clears.withLock { $0 += 1 }
     try? FileManager.default.removeItem(at: folder)
   }
 }

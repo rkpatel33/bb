@@ -73,6 +73,18 @@ final class TrayTests: ShellTestCase {
     XCTAssertTrue(page("Attach files").waitForExistence(timeout: 5), app.debugDescription)
   }
 
+  /// WebKit's own file menu fights with the keyboard in this app, so it must never open.
+  func testAttachFilesInTheWebMenuOpensTheTray() {
+    openTray()
+    tap(app.buttons["composer-tray-more"])
+    tap(page("Attach files"))
+    wait("tray did not open") { app.buttons["composer-tray-more"].isHittable }
+    for _ in 0..<20 {
+      XCTAssertFalse(app.buttons["Photo Library"].exists)
+      XCTAssertFalse(app.keyboards.firstMatch.exists)
+    }
+  }
+
   func testTappingThePageClosesTheTray() {
     openTray()
     let open = plus.frame.minY

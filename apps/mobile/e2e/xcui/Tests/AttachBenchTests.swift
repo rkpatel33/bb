@@ -43,7 +43,15 @@ final class AttachBeforeTests: AttachBench {
   private func pick(_ count: Int) {
     tap(plus)
     tap(page("Attach files"))
-    tap(app.buttons["Photo Library"].firstMatch)
+    let library = app.buttons["Photo Library"].firstMatch
+    // The keyboard can hide this menu again, so tap until the picker is up.
+    for _ in 0..<8 {
+      guard library.waitForExistence(timeout: 2) else { continue }
+      if taps > 2 { usleep(.random(in: 0..<2_500_000)) }
+      library.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+      countTap()
+      if photos.firstMatch.waitForExistence(timeout: 2) { break }
+    }
     for i in 1...count { tap(photos.element(boundBy: i)) }
     tap(app.buttons["Add"].firstMatch)
   }

@@ -3,6 +3,11 @@ const RESTORE_WINDOW_MS = 8 * 60 * 60 * 1000;
 export interface LastPageStorage {
   getString(key: string): string | undefined;
   set(key: string, value: string): void;
+  remove(key: string): void;
+}
+
+function storageKey(profileId: string): string {
+  return `shell.last-page.${profileId}`;
 }
 
 export function rememberLastPage(
@@ -11,7 +16,15 @@ export function rememberLastPage(
   path: string,
   now: number,
 ): void {
-  storage.set(`shell.last-page.${profileId}`, `${now} ${path}`);
+  const [pathname] = path.split(/[?#]/u);
+  storage.set(storageKey(profileId), `${now} ${pathname}`);
+}
+
+export function forgetLastPage(
+  storage: LastPageStorage,
+  profileId: string,
+): void {
+  storage.remove(storageKey(profileId));
 }
 
 export function readLastPage(
@@ -20,9 +33,11 @@ export function readLastPage(
   now: number,
 ): string | null {
   const match = /^(\d+) (\/.*)$/u.exec(
-    storage.getString(`shell.last-page.${profileId}`) ?? "",
+    storage.getString(storageKey(profileId)) ?? "",
   );
   if (match?.[1] === undefined || match[2] === undefined) return null;
   const age = now - Number(match[1]);
-  return age >= 0 && age < RESTORE_WINDOW_MS ? match[2] : null;
+  if (age >= 0 && age < RESTORE_WINDOW_MS) return match[2];
+  forgetLastPage(storage, profileId);
+  return null;
 }

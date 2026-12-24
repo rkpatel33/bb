@@ -43,6 +43,7 @@ import {
   canSwitchToProfile,
   isExternallyOpenable,
   isShellNavigation,
+  forgetLastPage,
   readLastPage,
   rememberLastPage,
   resolveOpenWindowAction,
@@ -291,6 +292,9 @@ export function ProfileWebViewScreen() {
       subscribeToShellCommands((command) => {
         if (command.kind === "clear-website-data") {
           composerTray?.clearPagePictures();
+          if (profileId !== null) {
+            forgetLastPage(getPreferencesStorage(), profileId);
+          }
           webViewRef.current?.clearCache(true);
           void CookieManager.clearAll(false);
           void CookieManager.clearAll(true);
@@ -301,7 +305,7 @@ export function ProfileWebViewScreen() {
         setLoad({ kind: "loading" });
         setReloadKey((value) => value + 1);
       }),
-    [connectProfileId],
+    [connectProfileId, profileId],
   );
 
   const hasSentHandshake = useRef(false);
