@@ -12,7 +12,7 @@ export interface ComposerTrayViewProps extends ViewProps {
 
 interface ComposerTrayModule {
   isEnabled: boolean;
-  markLaunch(event: "picture" | "ready"): void;
+  markLaunch(event: "picture" | "ready" | "painted"): void;
   pagePicture(key: string): string | null;
   savePagePicture(key: string): Promise<void>;
   clearPagePictures(): void;

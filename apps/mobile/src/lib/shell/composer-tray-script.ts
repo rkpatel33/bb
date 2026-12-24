@@ -1,6 +1,7 @@
 import { NATIVE_BRIDGE_GLOBAL } from "@bb/mobile-bridge";
 
 const ATTACH_TIMEOUT_MS = 20000;
+const PAINT_TIMEOUT_MS = 3000;
 
 export function buildComposerTrayScript(): string {
   return `
@@ -92,6 +93,14 @@ export function buildComposerTrayScript(): string {
     if (!button || button.disabled) return;
     if (button.contains(document.elementFromPoint(event.clientX, event.clientY))) sent();
   }, true);
+
+  var watchPaint = async function () {
+    var deadline = performance.now() + ${PAINT_TIMEOUT_MS};
+    while (!fileInput() && performance.now() < deadline) await painted();
+    await painted();
+    post({ type: "composer-tray", action: "painted" });
+  };
+  watchPaint();
 
   window.${NATIVE_BRIDGE_GLOBAL}.composerTray = {
     isReady: function () { return fileInput() !== null; },

@@ -28,7 +28,7 @@ export interface ShellBridgeCallbacks {
   onCapabilities(capabilities: readonly PageCapability[]): void;
   onOpenNative(screen: NativeScreen): void;
   onSwitchServer(id: string): void;
-  onComposerTray(action: "toggle" | "close"): void;
+  onComposerTray(action: "toggle" | "close" | "painted"): void;
   onRenewSession(): Promise<boolean>;
   onAdoptDevice(code: string): Promise<boolean>;
 }

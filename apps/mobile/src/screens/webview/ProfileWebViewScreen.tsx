@@ -110,6 +110,7 @@ export function ProfileWebViewScreen() {
   const pageNavigates = useRef(false);
   const [load, setLoad] = useState<ShellLoadPhase>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [isPagePainted, setIsPagePainted] = useState(false);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [visited, setVisited] = useState<{
     scope: string;
@@ -203,7 +204,14 @@ export function ProfileWebViewScreen() {
       rememberPath(path);
     },
     onPath: rememberPath,
-    onComposerTray: tray.onAction,
+    onComposerTray: (action) => {
+      if (action !== "painted") {
+        tray.onAction(action);
+        return;
+      }
+      setIsPagePainted(true);
+      composerTray?.markLaunch("painted");
+    },
     onCapabilities: (capabilities) => {
       pageNavigates.current = capabilities.includes("navigate");
     },
@@ -580,8 +588,8 @@ export function ProfileWebViewScreen() {
         }}
         onRenderProcessGone={retry}
       />
-      {load.kind === "loading" && pictureKey !== null ? (
-        <LaunchPicture pictureKey={pictureKey} />
+      {pictureKey !== null ? (
+        <LaunchPicture pictureKey={pictureKey} isPagePainted={isPagePainted} />
       ) : null}
       <ComposerTray
         tray={tray}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppState, Image, StyleSheet } from "react-native";
+import { AppState, StyleSheet } from "react-native";
+import Animated, { FadeOut } from "react-native-reanimated";
 import { composerTray } from "../../../modules/composer-tray";
 import { revealApp } from "@/app-shell";
 
@@ -13,15 +14,24 @@ export function usePagePictureSaver(key: string | null): void {
   }, [key]);
 }
 
-export function LaunchPicture({ pictureKey }: { pictureKey: string }) {
+interface LaunchPictureProps {
+  pictureKey: string;
+  isPagePainted: boolean;
+}
+
+export function LaunchPicture({
+  pictureKey,
+  isPagePainted,
+}: LaunchPictureProps) {
   const [uri] = useState(() =>
     composerTray?.isEnabled === true
       ? composerTray.pagePicture(pictureKey)
       : null,
   );
-  if (uri === null) return null;
+  if (uri === null || isPagePainted) return null;
   return (
-    <Image
+    <Animated.Image
+      exiting={FadeOut.duration(120)}
       testID="launch-picture"
       source={{ uri }}
       fadeDuration={0}

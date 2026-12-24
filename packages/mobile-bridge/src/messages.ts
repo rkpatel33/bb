@@ -119,7 +119,7 @@ export const pageToShellMessageSchema = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("composer-tray"),
-      action: z.enum(["toggle", "close"]),
+      action: z.enum(["toggle", "close", "painted"]),
     })
     .strict(),
   z.object({ type: z.literal("open-external"), url: httpUrlSchema }).strict(),
