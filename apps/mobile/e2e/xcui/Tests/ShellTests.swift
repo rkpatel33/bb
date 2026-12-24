@@ -17,10 +17,12 @@ final class ShellTests: ShellTestCase {
     tap(editor)
     editor.typeText("look at this")
     tap(plus)
+    acknowledgePrivacyNotice()
     let before = removeButtons.count
     tap(photos.element(boundBy: 1))
     let deadline = Date().addingTimeInterval(10)
     while removeButtons.count == before, Date() < deadline {}
+    XCTAssertEqual(removeButtons.count, before + 1, "the photo was not attached")
     screenshot("thread-composer")
     let send = web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Send' OR label BEGINSWITH 'Submit' OR label BEGINSWITH 'Queue'")).firstMatch
     tap(send)
@@ -33,6 +35,7 @@ final class ShellTests: ShellTestCase {
     openIdleThread()
     tap(editor)
     tap(plus)
+    acknowledgePrivacyNotice()
     let before = removeButtons.count
     tap(photos.element(boundBy: 1))
     var deadline = Date().addingTimeInterval(10)
@@ -50,6 +53,7 @@ final class ShellTests: ShellTestCase {
 
   func testClosingWhileAPhotoLoadsKeepsIt() {
     tap(plus)
+    acknowledgePrivacyNotice()
     let before = removeButtons.count
     tap(photos.element(boundBy: 2))
     web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
@@ -62,6 +66,7 @@ final class ShellTests: ShellTestCase {
     defer { XCUIDevice.shared.orientation = .portrait }
     tap(editor)
     tap(plus)
+    acknowledgePrivacyNotice()
     sleep(1)
     XCUIDevice.shared.orientation = .landscapeLeft
     sleep(2)

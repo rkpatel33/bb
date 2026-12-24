@@ -19,13 +19,6 @@ final class TrayTests: ShellTestCase {
     acknowledgePrivacyNotice()
   }
 
-  /// iOS shows this once per install, on top of the first strip.
-  private func acknowledgePrivacyNotice() {
-    if app.textViews["Private Access to Photos"].waitForExistence(timeout: 1) {
-      app.buttons["OK"].firstMatch.tap()
-    }
-  }
-
   func testAPhotoTakesTwoTaps() {
     let before = removeButtons.count
     resetTaps()

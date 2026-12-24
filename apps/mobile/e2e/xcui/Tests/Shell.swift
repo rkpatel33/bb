@@ -64,6 +64,13 @@ class ShellTestCase: XCTestCase {
     taps += 1
   }
 
+  /// iOS shows this once per install, on top of the first strip.
+  func acknowledgePrivacyNotice() {
+    if app.textViews["Private Access to Photos"].waitForExistence(timeout: 1) {
+      app.buttons["OK"].firstMatch.tap()
+    }
+  }
+
   func countTap() { taps += 1 }
   func resetTaps() { taps = 0 }
 
