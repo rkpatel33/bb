@@ -63,6 +63,7 @@ patchedDependencies:
   "@earendil-works/pi-ai@1.11.0": patches/@earendil-works__pi-ai@1.11.0.patch
   mermaid@12.4.1: patches/mermaid@12.4.1.patch
   "@earendil-works/pi-codemode@1.11.0": patches/@earendil-works__pi-codemode@1.11.0.patch
+  expo-share-intent@9.0.0: patches/expo-share-intent@9.0.0.patch
 # minimumReleaseAge keeps its default (1 day): pnpm will not resolve a version younger than that
 # when it adds or updates a dependency. Installs from the committed lockfile are trusted, so a
 # dependency merged on the day it was published does not block `pnpm install` on main.

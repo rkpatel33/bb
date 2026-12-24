@@ -211,6 +211,7 @@ patchedDependencies:
   '@react-native-cookies/cookies@6.2.1': 75a985785e2321a6dcf41dee560a5cda43b81d901a465705b0a976363062e590
   app-builder-lib@26.18.0: 063838a05d054ad0d7763a909eb006a71f9da33585448e8549dce938de627945
   eventsource@3.0.7: b8a8fcd4efa399555da9cb436d4e804ee1eebaaea6fb94ea50d789b4b123840a
+  expo-share-intent@9.0.0: 47ff6ddcc0c5fc9f4d74b525788c4a6b3f3b2354449e97e221e6c2f3cd9a9cbd
   mermaid@12.4.1: 4d1ebc469ab2470f25c3f14d3ad1c9b79b831510af635f21a99233f826b1d135
   react-native-webview@14.0.1: c19497ed05668feb9a6ef5645934e427939165efdad08637bf08c15b1103644b
   sonner@2.0.8: 1ee8bc2eeef70fadc969449726492c55490fad5935fbc623626a75333bd6f150
@@ -1224,7 +1225,7 @@ importers:
         version: 58.0.3(expo@58.1.1)
       expo-share-intent:
         specifier: 9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(expo-constants@58.0.16)(expo-linking@58.0.17)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
+        version: 9.0.0(patch_hash=47ff6ddcc0c5fc9f4d74b525788c4a6b3f3b2354449e97e221e6c2f3cd9a9cbd)(@typescript/typescript6@6.0.2)(expo-constants@58.0.16)(expo-linking@58.0.17)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
       expo-splash-screen:
         specifier: ~58.0.15
         version: 58.0.15(@typescript/typescript6@6.0.2)(expo@58.1.1)(supports-color@8.1.1)
@@ -26915,7 +26916,7 @@ snapshots:
 
   expo-server@58.1.1: {}
 
-  expo-share-intent@9.0.0(@typescript/typescript6@6.0.2)(expo-constants@58.0.16)(expo-linking@58.0.17)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1):
+  expo-share-intent@9.0.0(patch_hash=47ff6ddcc0c5fc9f4d74b525788c4a6b3f3b2354449e97e221e6c2f3cd9a9cbd)(@typescript/typescript6@6.0.2)(expo-constants@58.0.16)(expo-linking@58.0.17)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1):
     dependencies:
       '@expo/config-plugins': 58.0.14(@typescript/typescript6@6.0.2)(supports-color@8.1.1)
       expo: 58.1.1(56b89a3b6f8f774bbf25a75984688afe)

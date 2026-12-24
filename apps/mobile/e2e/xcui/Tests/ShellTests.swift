@@ -87,14 +87,18 @@ final class ShellTests: ShellTestCase {
     screenshot("cold-launch-done")
   }
 
-  func testSharingTwoPhotosWhenNotRunning() {
+  func testSharingTwoPhotosWhenNotRunning() { shareTwoPhotos(whileRunning: false) }
+
+  func testSharingTwoPhotosWhileOnAThread() { shareTwoPhotos(whileRunning: true) }
+
+  private func shareTwoPhotos(whileRunning: Bool) {
     openIdleThread()
     tap(editor)
     _ = plus.waitForExistence(timeout: 5)
     while removeButtons.firstMatch.exists { tap(removeButtons.firstMatch); usleep(300_000) }
     XCUIDevice.shared.press(.home)
     sleep(1)
-    app.terminate()
+    if !whileRunning { app.terminate() }
     share(count: 2)
     // On the thread, whose resting composer shows a count instead of previews.
     XCTAssertTrue(editor.waitForExistence(timeout: 10))
