@@ -47,6 +47,7 @@ function bridgeInputs() {
     onCapabilities: vi.fn(),
     onOpenNative: vi.fn(),
     onSwitchServer: vi.fn(),
+    onComposerTray: vi.fn(),
     onRenewSession: vi.fn(),
     onAdoptDevice: vi.fn(),
   };

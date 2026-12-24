@@ -24,3 +24,5 @@ export {
   supportsNativeDownloads,
 } from "./shell-save-file";
 export { bridgeServersForProfiles, canSwitchToProfile } from "./shell-servers";
+export { buildComposerTrayScript } from "./composer-tray-script";
+export { readLastPage, rememberLastPage } from "./last-page";

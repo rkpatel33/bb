@@ -98,8 +98,9 @@ export function revealsShellFailure(
 export function resolveShellLoadPath(input: {
   openPath: string | null;
   visitedPath: string | null;
+  restoredPath?: string | null;
 }): string {
-  return input.openPath ?? input.visitedPath ?? "/";
+  return input.openPath ?? input.visitedPath ?? input.restoredPath ?? "/";
 }
 
 export function resolveShellOpen(input: {

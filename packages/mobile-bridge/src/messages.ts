@@ -116,6 +116,12 @@ export const pageToShellMessageSchema = z.discriminatedUnion("type", [
   z
     .object({ type: z.literal("badge"), count: z.number().int().min(0) })
     .strict(),
+  z
+    .object({
+      type: z.literal("composer-tray"),
+      action: z.enum(["toggle", "close"]),
+    })
+    .strict(),
   z.object({ type: z.literal("open-external"), url: httpUrlSchema }).strict(),
   z
     .object({ type: z.literal("open-native"), screen: nativeScreenSchema })

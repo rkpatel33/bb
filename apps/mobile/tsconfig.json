@@ -23,6 +23,7 @@
     "index.ts",
     "app",
     "src",
+    "modules",
     "e2e",
     "expo-env.d.ts",
     "nativewind-env.d.ts",

@@ -38,10 +38,13 @@ import { createMobileFetch } from "@/lib/sdk/mobile-fetch";
 import {
   allowsSubframeLoad,
   bridgeServersForProfiles,
+  buildComposerTrayScript,
   buildShellUrl,
   canSwitchToProfile,
   isExternallyOpenable,
   isShellNavigation,
+  readLastPage,
+  rememberLastPage,
   resolveOpenWindowAction,
   resolveShellLoadPath,
   resolveShellOpen,
@@ -63,6 +66,11 @@ import { Button, EmptyStatePanel, Spinner, Text, toast } from "@/ui";
 import { describeError } from "@/lib/describe-error";
 import { Linking } from "react-native";
 import { useShellBridge } from "./useShellBridge";
+import { getPreferencesStorage } from "@/lib/native/preferences-storage";
+import { ComposerTray } from "./ComposerTray";
+import { LaunchPicture, usePagePictureSaver } from "./LaunchPicture";
+import { useComposerTray } from "./useComposerTray";
+import { composerTray } from "../../../modules/composer-tray";
 import { getActiveProfileConnector } from "@/app-shell/connector";
 import {
   SHELL_NATIVE_DOWNLOADS_SUPPORTED,
@@ -78,7 +86,7 @@ const IDLE_SESSION = { status: "idle" } as const;
 const adoptionFetch = createMobileFetch((input, init) => fetch(input, init));
 
 export function ProfileWebViewScreen() {
-  const { tokens } = useTheme();
+  const { tokens, mode } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ profileId?: string; path?: string }>();
@@ -130,19 +138,39 @@ export function ProfileWebViewScreen() {
     }, []),
   );
 
+  const safeArea = useMemo(
+    () => ({
+      top: insets.top,
+      right: insets.right,
+      bottom: insets.bottom,
+      left: insets.left,
+    }),
+    [insets.bottom, insets.left, insets.right, insets.top],
+  );
+  const tray = useComposerTray(webViewRef, safeArea);
+  const profileId = profile?.id ?? null;
+  const restoredPath = useMemo(
+    () =>
+      profileId !== null && composerTray?.isEnabled === true
+        ? readLastPage(getPreferencesStorage(), profileId, Date.now())
+        : null,
+    [profileId],
+  );
   const sourceUrl = useMemo(() => {
     if (profile === null) return null;
     const path = resolveShellLoadPath({
       openPath,
+      restoredPath,
       visitedPath:
         visited !== null && visited.scope === loadScope ? visited.path : null,
     });
     return buildShellUrl(profile.serverUrl, path);
-  }, [loadScope, openPath, profile, visited]);
+  }, [loadScope, openPath, profile, restoredPath, visited]);
 
   const rememberPath = useCallback(
     (path: string) => {
-      if (loadScope === null) return;
+      if (loadScope === null || profileId === null) return;
+      rememberLastPage(getPreferencesStorage(), profileId, path, Date.now());
       setVisited((previous) =>
         previous !== null &&
         previous.scope === loadScope &&
@@ -151,7 +179,7 @@ export function ProfileWebViewScreen() {
           : { scope: loadScope, path },
       );
     },
-    [loadScope],
+    [loadScope, profileId],
   );
 
   const openDeviceSettings = useCallback(() => {
@@ -170,9 +198,11 @@ export function ProfileWebViewScreen() {
       setLoad({ kind: "ready" });
       setOpenPath(null);
       revealApp();
+      composerTray?.markLaunch("ready");
       rememberPath(path);
     },
     onPath: rememberPath,
+    onComposerTray: tray.onAction,
     onCapabilities: (capabilities) => {
       pageNavigates.current = capabilities.includes("navigate");
     },
@@ -260,6 +290,7 @@ export function ProfileWebViewScreen() {
     () =>
       subscribeToShellCommands((command) => {
         if (command.kind === "clear-website-data") {
+          composerTray?.clearPagePictures();
           webViewRef.current?.clearCache(true);
           void CookieManager.clearAll(false);
           void CookieManager.clearAll(true);
@@ -273,15 +304,6 @@ export function ProfileWebViewScreen() {
     [connectProfileId],
   );
 
-  const safeArea = useMemo(
-    () => ({
-      top: insets.top,
-      right: insets.right,
-      bottom: insets.bottom,
-      left: insets.left,
-    }),
-    [insets.bottom, insets.left, insets.right, insets.top],
-  );
   const hasSentHandshake = useRef(false);
   useEffect(() => {
     if (!hasSentHandshake.current) {
@@ -360,6 +382,16 @@ export function ProfileWebViewScreen() {
     if (showsFailure) revealApp();
   }, [showsFailure]);
 
+  const pagePath =
+    profile === null || sourceUrl === null
+      ? null
+      : shellPathFromUrl(sourceUrl, profile.serverUrl);
+  const pictureKey =
+    profileId === null || pagePath === null
+      ? null
+      : `${profileId}|${mode}|${pagePath}`;
+  usePagePictureSaver(load.kind === "ready" ? pictureKey : null);
+
   if (screen.kind === "no-profile") {
     return <Redirect href="/settings/servers/add" />;
   }
@@ -434,6 +466,7 @@ export function ProfileWebViewScreen() {
     <WebViewKeyboardFrame
       style={{ flex: 1, backgroundColor: tokens.background }}
       testID="shell-webview"
+      trayHeight={tray.isOpen ? tray.height : 0}
     >
       <ShellWebView
         key={`${loadScope}#${reloadKey}`}
@@ -463,10 +496,10 @@ export function ProfileWebViewScreen() {
               })(); true;`
             : undefined
         }
-        injectedJavaScriptBeforeContentLoaded={buildBridgeInjectionScript(
-          handshake,
-          servers,
-        )}
+        injectedJavaScriptBeforeContentLoaded={
+          buildBridgeInjectionScript(handshake, servers) +
+          (tray.isEnabled ? buildComposerTrayScript() : "")
+        }
         onMessage={(event) => {
           canGoBack.current = event.nativeEvent.canGoBack;
           bridge.onMessage(event);
@@ -514,6 +547,7 @@ export function ProfileWebViewScreen() {
         onLoadStart={() => {
           pageNavigates.current = false;
           bridge.resetVoice();
+          tray.close();
         }}
         onNavigationStateChange={(state) => {
           canGoBack.current = state.canGoBack;
@@ -541,6 +575,15 @@ export function ProfileWebViewScreen() {
           retry();
         }}
         onRenderProcessGone={retry}
+      />
+      {load.kind === "loading" && pictureKey !== null ? (
+        <LaunchPicture pictureKey={pictureKey} />
+      ) : null}
+      <ComposerTray
+        tray={tray}
+        serverUrl={profile.serverUrl}
+        bottomInset={insets.bottom}
+        backgroundColor={tokens.background}
       />
       {screen.serverErrorStatus !== null ? (
         <View

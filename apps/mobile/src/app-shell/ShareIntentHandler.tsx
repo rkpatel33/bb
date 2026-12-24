@@ -3,10 +3,13 @@ import { useEffect, useMemo } from "react";
 import {
   composeSeedFromShareIntent,
   loadShareIntentModule,
+  sharedFilePaths,
   type ShareIntentModule,
 } from "@/lib/share";
 import { webViewShellHref } from "@/screens/shell/hrefs";
 import { toast } from "@/ui";
+import { describeError } from "@/lib/describe-error";
+import { composerTray } from "../../modules/composer-tray";
 import { useProfiles } from "./ProfilesProvider";
 
 export function ShareIntentHandler() {
@@ -34,6 +37,18 @@ function ShareIntentHandlerWithModule({
     resetShareIntent();
     if (activeProfile === null) {
       toast.info("Add a server first, then share again.");
+      return;
+    }
+    const files = sharedFilePaths(shareIntent);
+    if (files.length > 0 && composerTray?.isEnabled === true) {
+      router.navigate(webViewShellHref({}));
+      composerTray
+        .attachFiles(files, activeProfile.serverUrl)
+        .catch((failure: unknown) => {
+          toast.error("Could not attach the shared file", {
+            description: describeError(failure),
+          });
+        });
       return;
     }
     const seed = composeSeedFromShareIntent(shareIntent);

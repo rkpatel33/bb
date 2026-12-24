@@ -99,6 +99,18 @@
         }
       ],
       "expo-quick-actions",
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsImageWithMaxCount": 10,
+            "NSExtensionActivationSupportsFileWithMaxCount": 10
+          },
+          "disableAndroid": true
+        }
+      ],
       "expo-camera",
       [
         "expo-build-properties",

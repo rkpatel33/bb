@@ -44,6 +44,11 @@ export function loadShareIntentModule(): ShareIntentModule | null {
   return cached;
 }
 
+export function sharedFilePaths(intent: InboundShareIntent): string[] {
+  if (intent.type !== "media" && intent.type !== "file") return [];
+  return intent.files?.map((file) => file.path) ?? [];
+}
+
 export function composeSeedFromShareIntent(
   intent: InboundShareIntent,
 ): { initialPrompt: string } | null {
