@@ -16,7 +16,10 @@ interface ComposerTrayModule {
   pagePicture(key: string): string | null;
   savePagePicture(key: string): Promise<void>;
   clearPagePictures(): void;
-  attachFiles(paths: readonly string[], serverUrl: string): Promise<void>;
+  attachFiles(
+    files: readonly { path: string; name: string | null }[],
+    serverUrl: string,
+  ): Promise<void>;
 }
 
 export const composerTray =

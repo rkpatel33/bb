@@ -1,4 +1,22 @@
 import ExpoModulesCore
+import OSLog
+
+private let log = Logger(subsystem: "app.getbb.mobile", category: "share")
+
+struct SharedFile: Record {
+  @Field var path = ""
+  @Field var name: String?
+
+  var url: URL {
+    path.hasPrefix("file:") ? URL(string: path) ?? URL(fileURLWithPath: path) : URL(fileURLWithPath: path)
+  }
+
+  /// The share extension leaves its own copy in the app group folder.
+  func deleteCopy() {
+    guard url.path.contains("/Shared/AppGroup/") else { return }
+    try? FileManager.default.removeItem(at: url)
+  }
+}
 
 public final class ComposerTrayModule: Module {
   public func definition() -> ModuleDefinition {
@@ -11,13 +29,23 @@ public final class ComposerTrayModule: Module {
       return !UserDefaults.standard.bool(forKey: "ComposerTrayDisabled")
     }
 
-    AsyncFunction("attachFiles") { (paths: [String], serverUrl: String) in
+    AsyncFunction("attachFiles") { (files: [SharedFile], serverUrl: String) in
+      log.notice("shared files=\(files.count)")
       let page = try await ComposerPage.waitForComposer(serverURL: URL(string: serverUrl))
-      for path in paths {
-        let url = path.hasPrefix("file:") ? URL(string: path)! : URL(fileURLWithPath: path)
-        let file = try await Task.detached { try ImageFile.read(url, name: nil) }.value
-        try await page.attach(file)
+      var failure: Error?
+      for shared in files {
+        // One bad file must not stop the others.
+        do {
+          let file = try await Task.detached { try ImageFile.read(shared.url, name: shared.name) }.value
+          let name = try await page.attach(file)
+          log.notice("shared attached bytes=\(file.data.count) shown_as=\(name.isEmpty ? "count" : "preview", privacy: .public)")
+        } catch {
+          log.error("shared file failed: \(error.localizedDescription, privacy: .public)")
+          failure = error
+        }
+        shared.deleteCopy()
       }
+      if let failure { throw failure }
     }
 
     Function("markLaunch") { (event: String) in LaunchClock.mark(event) }

@@ -13,7 +13,7 @@ export {
   type ShellLoadPhase,
 } from "./shell-state";
 export { buildBridgeSharePayload } from "./shell-share";
-export { resolveShellIncomingLink } from "./shell-links";
+export { resolveShellIncomingLink, SHELL_ROUTE_PATH } from "./shell-links";
 export { sendShellCommand, subscribeToShellCommands } from "./shell-commands";
 export {
   allowsSubframeLoad,

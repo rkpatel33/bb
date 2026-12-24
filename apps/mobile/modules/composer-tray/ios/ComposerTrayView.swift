@@ -3,6 +3,13 @@ import OSLog
 import PhotosUI
 import UniformTypeIdentifiers
 
+@MainActor
+final class TickedPhoto {
+  /// The name the page gave the file, once it is attached.
+  var name: String?
+  var isUnticked = false
+}
+
 final class ComposerTrayView: ExpoView {
   let onMore = EventDispatcher()
   let onFailure = EventDispatcher()
@@ -18,9 +25,8 @@ final class ComposerTrayView: ExpoView {
   private var strip: PHPickerViewController?
   private let row = UIStackView()
   private let tap = UIImpactFeedbackGenerator(style: .light)
-  /// Name of each file attached from the strip, by photo identifier.
-  private var attached: [String: String] = [:]
-  private var selected: Set<String> = []
+  /// The photos ticked in this opening, by photo identifier.
+  private var ticked: [String: TickedPhoto] = [:]
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -61,7 +67,8 @@ final class ComposerTrayView: ExpoView {
     config.contentInsets = .init(top: 4, leading: 2, bottom: 4, trailing: 2)
     config.titleTextAttributesTransformer = .init {
       var text = $0
-      text.font = .systemFont(ofSize: 12, weight: .medium)
+      text.font = UIFontMetrics(forTextStyle: .caption1)
+        .scaledFont(for: .systemFont(ofSize: 12, weight: .medium), maximumPointSize: 16)
       return text
     }
     let button = UIButton(
@@ -79,6 +86,13 @@ final class ComposerTrayView: ExpoView {
   /// The picker takes about a second to load, so it is made before the first open and kept.
   override func didMoveToWindow() {
     super.didMoveToWindow()
+    if window == nil {
+      strip?.willMove(toParent: nil)
+      strip?.view.removeFromSuperview()
+      strip?.removeFromParent()
+      strip = nil
+      ticked = [:]
+    }
     guard window != nil, strip == nil else { return }
     strip = makeStrip()
     setNeedsLayout()
@@ -86,11 +100,10 @@ final class ComposerTrayView: ExpoView {
 
   /// Each opening starts with nothing ticked; the files stay in the composer.
   private func openChanged() {
-    guard !isOpen, !selected.isEmpty else { return }
-    let ticked = Array(selected)
-    attached = [:]
-    selected = []
-    if #available(iOS 17, *) { strip?.deselectAssets(withIdentifiers: ticked) }
+    guard !isOpen, !ticked.isEmpty else { return }
+    let ids = Array(ticked.keys)
+    ticked = [:]
+    if #available(iOS 17, *) { strip?.deselectAssets(withIdentifiers: ids) }
   }
 
   /// The picker runs out of process, so it needs no photo permission.
@@ -144,7 +157,7 @@ final class ComposerTrayView: ExpoView {
     presenter?.present(picker, animated: true)
   }
 
-  private func attach(_ load: @escaping @Sendable () async throws -> ImageFile, photoID: String? = nil) {
+  private func attach(_ load: @escaping @Sendable () async throws -> ImageFile, photo: TickedPhoto? = nil) {
     tap.impactOccurred()
     let start = ContinuousClock.now
     Task {
@@ -158,9 +171,9 @@ final class ComposerTrayView: ExpoView {
         let done = ContinuousClock.now
         Self.log.notice(
           "attached bytes=\(file.data.count) load_ms=\((loaded - start).ms) total_ms=\((done - start).ms)")
-        guard let photoID else { return }
-        // The photo may have been deselected while it loaded.
-        if selected.contains(photoID) { attached[photoID] = name } else { await page.remove(name) }
+        photo?.name = name
+        // It may have been un-ticked while it loaded.
+        if photo?.isUnticked == true { await page.remove(name) }
       } catch {
         onFailure(["message": error.localizedDescription])
       }
@@ -180,15 +193,17 @@ extension ComposerTrayView: PHPickerViewControllerDelegate {
       return
     }
     let now = Set(results.compactMap(\.assetIdentifier))
-    for id in selected.subtracting(now) {
-      guard let name = attached.removeValue(forKey: id) else { continue }
+    for id in Set(ticked.keys).subtracting(now) {
+      guard let photo = ticked.removeValue(forKey: id) else { continue }
+      photo.isUnticked = true
+      guard let name = photo.name else { continue }
       Task { await ComposerPage(in: window, serverURL: serverURL)?.remove(name) }
     }
-    let added = now.subtracting(selected)
-    selected = now
     for result in results {
-      guard let id = result.assetIdentifier, added.contains(id) else { continue }
-      attach(result.itemProvider.loader(), photoID: id)
+      guard let id = result.assetIdentifier, ticked[id] == nil else { continue }
+      let photo = TickedPhoto()
+      ticked[id] = photo
+      attach(result.itemProvider.loader(), photo: photo)
     }
   }
 }

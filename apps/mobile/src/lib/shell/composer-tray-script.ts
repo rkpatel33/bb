@@ -2,6 +2,7 @@ import { NATIVE_BRIDGE_GLOBAL } from "@bb/mobile-bridge";
 
 const ATTACH_TIMEOUT_MS = 20000;
 const PAINT_TIMEOUT_MS = 3000;
+const STEADY_MS = 800;
 
 export function buildComposerTrayScript(): string {
   return `
@@ -12,6 +13,10 @@ export function buildComposerTrayScript(): string {
   var box = null;
   var passthrough = false;
   var isOpen = false;
+  var lastToggle = -1000;
+  var quietEditor = null;
+  var steadyInput = null;
+  var steadySince = 0;
 
   var post = function (message) {
     window.ReactNativeWebView.postMessage(JSON.stringify(message));
@@ -42,11 +47,17 @@ export function buildComposerTrayScript(): string {
       return button.getAttribute("aria-label");
     });
   };
-  var attachedName = function (before) {
+  var summaryCount = function () {
     var element = currentBox();
-    if (!element) return null;
-    var summary = element.querySelector("[data-promptbox-attachments]");
-    if (summary) return summary.getAttribute("role") === "img" ? "" : null;
+    var summary = element && element.querySelector("[data-promptbox-attachments]");
+    if (!summary) return null;
+    if (summary.getAttribute("role") !== "img") return 0;
+    return parseInt(summary.getAttribute("aria-label"), 10) || 0;
+  };
+  var attachedName = function (before, countBefore) {
+    if (!currentBox()) return null;
+    var count = summaryCount();
+    if (count !== null) return count > countBefore ? "" : null;
     var button = removeButtons().find(function (candidate) {
       return before.indexOf(candidate.getAttribute("aria-label")) < 0;
     });
@@ -69,12 +80,20 @@ export function buildComposerTrayScript(): string {
     if (!fileInput()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (performance.now() - lastToggle < 350) return;
+    lastToggle = performance.now();
     post({ type: "composer-tray", action: "toggle" });
   }, true);
 
-  document.addEventListener("pointerdown", function (event) {
-    if (!isOpen || !(event.target instanceof Element) || event.target.closest(BOX)) return;
-    post({ type: "composer-tray", action: "close" });
+  document.addEventListener("pointerup", function (event) {
+    if (!isOpen || !(event.target instanceof Element)) return;
+    if (quietEditor && quietEditor.contains(event.target)) {
+      quietEditor.removeAttribute("inputmode");
+      quietEditor = null;
+      return;
+    }
+    if (event.target.closest(BOX)) return;
+    setTimeout(function () { post({ type: "composer-tray", action: "close" }); }, 50);
   }, true);
 
   var lastSent = -1000;
@@ -103,10 +122,30 @@ export function buildComposerTrayScript(): string {
   watchPaint();
 
   window.${NATIVE_BRIDGE_GLOBAL}.composerTray = {
-    isReady: function () { return fileInput() !== null; },
+    isReady: function () {
+      var input = fileInput();
+      if (input !== steadyInput) {
+        steadyInput = input;
+        steadySince = performance.now();
+      }
+      return input !== null && performance.now() - steadySince > ${STEADY_MS};
+    },
     setOpen: function (open) {
       isOpen = open;
-      if (open && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      var active = document.activeElement;
+      if (open && active instanceof HTMLElement) {
+        if (active.isContentEditable && active.closest(BOX)) {
+          quietEditor = active;
+          active.setAttribute("inputmode", "none");
+        } else {
+          active.blur();
+        }
+      }
+      if (!open && quietEditor) {
+        quietEditor.blur();
+        quietEditor.removeAttribute("inputmode");
+        quietEditor = null;
+      }
     },
     more: function () {
       var element = currentBox();
@@ -120,6 +159,7 @@ export function buildComposerTrayScript(): string {
       var input = fileInput();
       if (!input) return null;
       var before = labels();
+      var countBefore = summaryCount() || before.length;
       var bytes = Uint8Array.from(atob(data), function (c) { return c.charCodeAt(0); });
       var files = new DataTransfer();
       files.items.add(new File([bytes], name, { type: type }));
@@ -128,7 +168,7 @@ export function buildComposerTrayScript(): string {
       var deadline = performance.now() + ${ATTACH_TIMEOUT_MS};
       while (performance.now() < deadline) {
         await painted();
-        var attached = attachedName(before);
+        var attached = attachedName(before, countBefore);
         if (attached !== null) { await painted(); return attached; }
       }
       return null;

@@ -1,14 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, StyleSheet } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
 import { composerTray } from "../../../modules/composer-tray";
 import { revealApp } from "@/app-shell";
 
-export function usePagePictureSaver(key: string | null): void {
+const MAX_VISIBLE_MS = 8000;
+
+export function usePagePictureSaver(
+  key: string | null,
+  onSave: () => void,
+): void {
+  const saved = useEffectEvent(onSave);
   useEffect(() => {
     if (key === null || composerTray?.isEnabled !== true) return;
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "inactive") void composerTray?.savePagePicture(key);
+      if (state !== "inactive") return;
+      void composerTray?.savePagePicture(key);
+      saved();
     });
     return () => subscription.remove();
   }, [key]);
@@ -28,7 +36,12 @@ export function LaunchPicture({
       ? composerTray.pagePicture(pictureKey)
       : null,
   );
-  if (uri === null || isPagePainted) return null;
+  const [isExpired, setIsExpired] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsExpired(true), MAX_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (uri === null || isPagePainted || isExpired) return null;
   return (
     <Animated.Image
       exiting={FadeOut.duration(120)}
@@ -40,7 +53,7 @@ export function LaunchPicture({
         composerTray?.markLaunch("picture");
       }}
       resizeMode="cover"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}
     />
   );
 }

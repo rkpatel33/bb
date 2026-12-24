@@ -1,6 +1,6 @@
 export {
   composeSeedFromShareIntent,
   loadShareIntentModule,
-  sharedFilePaths,
+  sharedFiles,
   type ShareIntentModule,
 } from "./share-intent";

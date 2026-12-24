@@ -31,6 +31,8 @@ enum PagePicture {
         .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
       let webView = ComposerPage.findWebView(in: window)
     else { return }
+    // With the keyboard or tray open the page is shorter and would not fit at launch.
+    guard webView.bounds.height >= window.bounds.height - 1 else { return clear() }
     let task = UIApplication.shared.beginBackgroundTask()
     webView.takeSnapshot(with: nil) { image, _ in
       if clears.withLock({ $0 }) == clearsBefore, let data = image?.jpegData(compressionQuality: 0.8) {

@@ -2,7 +2,7 @@ import { waitForActiveConnection } from "@/app-shell/connector";
 import { e2eModeEnabled } from "@/app-shell/e2e";
 import { addServerPathForLink } from "@/lib/links";
 import { getProfileStore } from "@/lib/native";
-import { resolveShellIncomingLink } from "@/lib/shell";
+import { resolveShellIncomingLink, SHELL_ROUTE_PATH } from "@/lib/shell";
 
 export async function redirectSystemPath({
   path,
@@ -10,6 +10,7 @@ export async function redirectSystemPath({
   path: string;
   initial: boolean;
 }): Promise<string> {
+  if (path.includes("://dataUrl=")) return SHELL_ROUTE_PATH;
   try {
     const store = getProfileStore();
     await store.load();

@@ -10,9 +10,13 @@ struct ImageFile: Sendable {
   // Photos are resized to the largest edge a model reads at full detail.
   // Screenshots stay untouched, because resizing blurs small text.
   static let maxPhotoEdge = 2576
+  /// The page refuses anything larger.
+  static let maxBytes = 35_000_000
 
   static func read(_ url: URL, name: String?) throws -> ImageFile {
     let original = try Data(contentsOf: url, options: .mappedIfSafe)
+    let isPhoto = UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
+    guard isPhoto || original.count <= maxBytes else { throw ImageFileError.tooLarge }
     let type = UTType(filenameExtension: url.pathExtension) ?? .data
     let base = ((name ?? url.lastPathComponent) as NSString).deletingPathExtension
     if type.conforms(to: .png) || type.conforms(to: .gif) || !type.conforms(to: .image) {
@@ -38,4 +42,9 @@ struct ImageFile: Sendable {
     else { throw CocoaError(.fileReadCorruptFile) }
     return ImageFile(name: "\(base).jpg", type: "image/jpeg", data: data)
   }
+}
+
+enum ImageFileError: LocalizedError {
+  case tooLarge
+  var errorDescription: String? { "The file is larger than 35 MB." }
 }

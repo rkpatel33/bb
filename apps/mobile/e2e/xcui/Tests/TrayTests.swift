@@ -87,9 +87,8 @@ final class TrayTests: ShellTestCase {
 
   func testTappingThePageClosesTheTray() {
     openTray()
-    let open = plus.frame.minY
     web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
-    wait("tray stayed open") { plus.frame.minY > open + 100 }
+    wait("tray stayed open") { !app.buttons["composer-tray-more"].isHittable }
   }
 
   func testFilesAndPhotosOpenSystemPickers() {

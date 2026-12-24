@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { useWindowDimensions } from "react-native";
 import {
   KeyboardController,
   KeyboardEvents,
@@ -50,6 +51,11 @@ export function useComposerTray(
     },
     [webViewRef],
   );
+
+  useEffect(() => {
+    const isCovered = stateRef.current.isOpen || KeyboardController.isVisible();
+    setPageBottom(isCovered && isEnabled ? 0 : safeArea.bottom);
+  }, [isEnabled, safeArea, setPageBottom]);
 
   const update = useCallback(
     (next: ComposerTrayState) => {
@@ -106,11 +112,18 @@ export function useComposerTray(
     };
   }, [isEnabled, setPageBottom, update]);
 
-  const more = useCallback(() => {
+  const { width } = useWindowDimensions();
+  useEffect(() => {
     close();
+    stateRef.current = CLOSED;
+    setState(CLOSED);
+  }, [close, width]);
+
+  const more = useCallback(() => {
     webViewRef.current?.injectJavaScript(
       "window.bb?.composerTray?.more(); true;",
     );
+    close();
   }, [close, webViewRef]);
 
   return { ...state, isEnabled, onAction, close, more };

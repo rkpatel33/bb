@@ -86,6 +86,8 @@ const IDLE_SESSION = { status: "idle" } as const;
 
 const adoptionFetch = createMobileFetch((input, init) => fetch(input, init));
 
+const PAGE_PAINT_LIMIT_MS = 1000;
+
 export function ProfileWebViewScreen() {
   const { tokens, mode } = useTheme();
   const router = useRouter();
@@ -201,6 +203,7 @@ export function ProfileWebViewScreen() {
       setOpenPath(null);
       revealApp();
       composerTray?.markLaunch("ready");
+      setTimeout(() => setIsPagePainted(true), PAGE_PAINT_LIMIT_MS);
       rememberPath(path);
     },
     onPath: rememberPath,
@@ -316,15 +319,6 @@ export function ProfileWebViewScreen() {
     [connectProfileId, profileId],
   );
 
-  const hasSentHandshake = useRef(false);
-  useEffect(() => {
-    if (!hasSentHandshake.current) {
-      hasSentHandshake.current = true;
-      return;
-    }
-    bridge.send({ type: "safe-area", safeArea });
-  }, [bridge, safeArea]);
-
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") bridge.send({ type: "resume" });
@@ -402,7 +396,9 @@ export function ProfileWebViewScreen() {
     profileId === null || pagePath === null
       ? null
       : `${profileId}|${mode}|${pagePath}`;
-  usePagePictureSaver(load.kind === "ready" ? pictureKey : null);
+  usePagePictureSaver(load.kind === "ready" ? pictureKey : null, () => {
+    if (pagePath !== null) rememberPath(pagePath);
+  });
 
   if (screen.kind === "no-profile") {
     return <Redirect href="/settings/servers/add" />;

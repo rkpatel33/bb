@@ -3,7 +3,7 @@ import { useEffect, useMemo } from "react";
 import {
   composeSeedFromShareIntent,
   loadShareIntentModule,
-  sharedFilePaths,
+  sharedFiles,
   type ShareIntentModule,
 } from "@/lib/share";
 import { webViewShellHref } from "@/screens/shell/hrefs";
@@ -39,7 +39,7 @@ function ShareIntentHandlerWithModule({
       toast.info("Add a server first, then share again.");
       return;
     }
-    const files = sharedFilePaths(shareIntent);
+    const files = sharedFiles(shareIntent);
     if (files.length > 0 && composerTray?.isEnabled === true) {
       router.navigate(webViewShellHref({}));
       composerTray
