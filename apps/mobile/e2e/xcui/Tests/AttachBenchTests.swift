@@ -37,21 +37,26 @@ class AttachBench: ShellTestCase {
   }
 }
 
+/// The original steps. In the app itself the keyboard keeps covering WebKit's file menu,
+/// so they are timed on the same page in Safari, where the menu stays put.
 final class AttachBeforeTests: AttachBench {
-  override var trayDisabled: Bool { true }
+  override func setUpWithError() throws {
+    continueAfterFailure = false
+    app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    app.launch()
+    XCUIDevice.shared.system.open(URL(string: "http://127.0.0.1:41999/")!)
+    let code = app.webViews.textFields.firstMatch
+    if !plus.waitForExistence(timeout: 8), code.exists {
+      enter(ProcessInfo.processInfo.environment["PAIRING_CODE"] ?? "", in: code)
+      app.webViews.buttons["Sign in"].tap()
+    }
+    XCTAssertTrue(plus.waitForExistence(timeout: 20), app.debugDescription)
+  }
 
   private func pick(_ count: Int) {
     tap(plus)
     tap(page("Attach files"))
-    let library = app.buttons["Photo Library"].firstMatch
-    // The keyboard can hide this menu again, so tap until the picker is up.
-    for _ in 0..<8 {
-      guard library.waitForExistence(timeout: 2) else { continue }
-      if taps > 2 { usleep(.random(in: 0..<2_500_000)) }
-      library.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-      countTap()
-      if photos.firstMatch.waitForExistence(timeout: 2) { break }
-    }
+    tap(app.buttons["Photo Library"].firstMatch)
     for i in 1...count { tap(photos.element(boundBy: i)) }
     tap(app.buttons["Add"].firstMatch)
   }

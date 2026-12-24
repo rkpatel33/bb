@@ -76,10 +76,21 @@ export function buildComposerTrayScript(): string {
     post({ type: "composer-tray", action: "close" });
   }, true);
 
-  document.addEventListener("submit", function (event) {
-    if (!(event.target instanceof Element) || !event.target.matches(BOX)) return;
+  var lastSent = -1000;
+  var sent = function () {
+    if (performance.now() - lastSent < 500) return;
+    lastSent = performance.now();
     post({ type: "haptic", kind: "impact-light" });
     if (isOpen) post({ type: "composer-tray", action: "close" });
+  };
+  document.addEventListener("submit", function (event) {
+    if (event.target instanceof Element && event.target.matches(BOX)) sent();
+  }, true);
+  document.addEventListener("pointerup", function (event) {
+    if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
+    var button = event.target.closest(BOX + " button[data-promptbox-submit-action]");
+    if (!button || button.disabled) return;
+    if (button.contains(document.elementFromPoint(event.clientX, event.clientY))) sent();
   }, true);
 
   window.${NATIVE_BRIDGE_GLOBAL}.composerTray = {

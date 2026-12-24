@@ -2,7 +2,7 @@ import XCTest
 
 /// Drives the installed shell app with real taps against the mobile e2e backend.
 class ShellTestCase: XCTestCase {
-  let app = XCUIApplication(
+  var app = XCUIApplication(
     bundleIdentifier: ProcessInfo.processInfo.environment["BUNDLE_ID"] ?? "app.getbb.mobile.shell")
   private(set) var taps = 0
 
@@ -33,6 +33,8 @@ class ShellTestCase: XCTestCase {
     while Date() < deadline, !address.exists {
       if notNow.exists { notNow.tap() }
       if plus.exists { return }
+      // The app came back to a thread, whose composer shows + once it has focus.
+      if editor.exists { editor.tap(); _ = plus.waitForExistence(timeout: 5); return }
       usleep(100_000)
     }
     enter("http://127.0.0.1:41999", in: address)
@@ -48,7 +50,7 @@ class ShellTestCase: XCTestCase {
   }
 
   /// Typing a whole string at once scrambles a React Native field, so go letter by letter.
-  private func enter(_ text: String, in field: XCUIElement) {
+  func enter(_ text: String, in field: XCUIElement) {
     field.tap()
     sleep(1)
     for letter in text { field.typeText(String(letter)) }
